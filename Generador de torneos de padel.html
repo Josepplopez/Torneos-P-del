@@ -1,0 +1,2890 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Torneos Pádel - Marcador Realista</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #2E8B57;
+            --secondary-color: #FF6B35;
+            --light-color: #f8f9fa;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding-bottom: 50px;
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            color: var(--primary-color) !important;
+        }
+        
+        .card {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #267349;
+            border-color: #267349;
+        }
+        
+        .court-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-right: 5px;
+            background-color: #e3f2fd;
+            color: #1565c0;
+        }
+        
+        .match-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+        
+        .match-card.completed {
+            border-left-color: #28a745;
+            background-color: #f8fff9;
+        }
+        
+        .match-card.in-progress {
+            border-left-color: #ffc107;
+            background-color: #fffcf3;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.9; }
+            100% { opacity: 1; }
+        }
+        
+        .match-card.upcoming {
+            border-left-color: #6c757d;
+            background-color: #f8f9fa;
+        }
+        
+        .tournament-bracket {
+            display: flex;
+            justify-content: center;
+            overflow-x: auto;
+            padding: 20px 0;
+        }
+        
+        .bracket-round {
+            display: flex;
+            flex-direction: column;
+            margin: 0 15px;
+            min-width: 200px;
+        }
+        
+        .bracket-match {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            padding: 12px;
+            margin: 10px 0;
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            transition: all 0.3s;
+        }
+        
+        .bracket-match.completed {
+            border-color: var(--primary-color);
+            background-color: #e8f5e9;
+        }
+        
+        .bracket-match.winner-highlight {
+            border-color: gold;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        .schedule-day {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-left: 4px solid #4dabf7;
+        }
+        
+        .court-schedule {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .court-column {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        .court-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .phase-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        
+        .phase-group {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .phase-knockout {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .position-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 8px;
+            font-size: 0.65rem;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        
+        .first-place {
+            background-color: gold;
+            color: #856404;
+        }
+        
+        .second-place {
+            background-color: silver;
+            color: #495057;
+        }
+        
+        .third-place {
+            background-color: #cd7f32;
+            color: white;
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .step-indicator:before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: #dee2e6;
+            z-index: 1;
+        }
+        
+        .step {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            flex: 1;
+        }
+        
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #dee2e6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            color: #6c757d;
+            font-weight: bold;
+        }
+        
+        .step.active .step-circle {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .step.completed .step-circle {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .config-panel {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .tab-content {
+            padding: 20px 0;
+        }
+        
+        .visualization-panel {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .match-time {
+            font-weight: bold;
+            color: #2E8B57;
+        }
+        
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        
+        .knockout-pairing {
+            font-size: 0.8rem;
+            color: #666;
+            font-style: italic;
+            margin-top: 5px;
+        }
+        
+        .group-match-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .group-match-card {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 10px;
+            border-left: 3px solid #ffc107;
+        }
+        
+        .calendar-navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .day-selector {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+        
+        .day-btn {
+            padding: 8px 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            background: white;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        
+        .day-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .result-input {
+            width: 40px;
+            text-align: center;
+            padding: 2px;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+        }
+        
+        .score-display {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #2E8B57;
+        }
+        
+        .match-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .match-status {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        
+        .status-scheduled {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .status-in-progress {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        
+        .status-completed {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .group-table {
+            width: 100%;
+            font-size: 0.9rem;
+        }
+        
+        .group-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        .group-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .qualification-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .qualified {
+            background-color: #28a745;
+        }
+        
+        .not-qualified {
+            background-color: #dc3545;
+        }
+        
+        .pending {
+            background-color: #ffc107;
+        }
+        
+        .match-details {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .score-input-row {
+            margin-bottom: 10px;
+        }
+        
+        .score-input-label {
+            font-size: 0.85rem;
+            margin-bottom: 3px;
+            color: #666;
+        }
+        
+        .set-score-input {
+            width: 80px;
+            text-align: center;
+            padding: 5px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        
+        .set-score-input:focus {
+            border-color: #80bdff;
+            outline: 0;
+            box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+        }
+        
+        .invalid-score {
+            border-color: #dc3545;
+            background-color: #f8d7da;
+        }
+        
+        .score-validation {
+            font-size: 0.8rem;
+            color: #dc3545;
+            margin-top: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .court-schedule {
+                grid-template-columns: 1fr;
+            }
+            
+            .bracket-round {
+                min-width: 150px;
+            }
+            
+            .group-match-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .match-controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-trophy-fill"></i> TorneosPádel Live
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="showTab('config')">Configurar</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('dashboard')">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('groups')">Grupos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('knockout')">Eliminatorias</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('calendar')">Calendario</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <div class="container mt-4">
+        <!-- Pestañas -->
+        <ul class="nav nav-tabs" id="mainTabs">
+            <li class="nav-item">
+                <button class="nav-link active" id="config-tab" onclick="showTab('config')">
+                    <i class="bi bi-gear"></i> Configuración
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="dashboard-tab" onclick="showTab('dashboard')">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="groups-tab" onclick="showTab('groups')">
+                    <i class="bi bi-people-fill"></i> Grupos
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="knockout-tab" onclick="showTab('knockout')">
+                    <i class="bi bi-diagram-3"></i> Eliminatorias
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="calendar-tab" onclick="showTab('calendar')">
+                    <i class="bi bi-calendar-week"></i> Calendario
+                </button>
+            </li>
+        </ul>
+
+        <!-- Panel de Configuración -->
+        <div id="configPanel" class="tab-content">
+            <div class="config-panel">
+                <h3 class="mb-4"><i class="bi bi-gear"></i> Configuración del Torneo</h3>
+                
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div id="step1">
+                            <h5 class="mb-3">Configuración Básica</h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="tournamentName" class="form-label">Nombre del Torneo *</label>
+                                    <input type="text" class="form-control" id="tournamentName" placeholder="Ej: Torneo Verano 2024" value="Torneo Live">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="tournamentDate" class="form-label">Fecha de Inicio *</label>
+                                    <input type="date" class="form-control" id="tournamentDate" required>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="totalParticipants" class="form-label">Total de Participantes *</label>
+                                    <input type="number" class="form-control" id="totalParticipants" min="4" max="128" value="16" required>
+                                    <div class="form-text">Número total de jugadores (parejas x 2)</div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="gamesPerMatch" class="form-label">Formato de Partido</label>
+                                    <select class="form-select" id="gamesPerMatch">
+                                        <option value="1">Al mejor de 1 set (30 min)</option>
+                                        <option value="3" selected>Al mejor de 3 sets (90 min)</option>
+                                        <option value="3-tiebreak">Mejor de 3 con super tiebreak (100 min)</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-12 mt-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="hasGroupStage" checked>
+                                        <label class="form-check-label" for="hasGroupStage">Incluir Fase de Grupos</label>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6" id="groupConfigSection">
+                                    <label for="playersPerGroup" class="form-label">Parejas por Grupo</label>
+                                    <input type="number" class="form-control" id="playersPerGroup" min="2" max="8" value="4">
+                                </div>
+                                
+                                <div class="col-md-6" id="qualifyConfigSection">
+                                    <label for="qualifyPerGroup" class="form-label">Clasificados por Grupo</label>
+                                    <input type="number" class="form-control" id="qualifyPerGroup" min="1" max="4" value="2">
+                                </div>
+                            </div>
+                            
+                            <h5 class="mt-4 mb-3">Configuración de Infraestructura</h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="courtCount" class="form-label">Número de Canchas *</label>
+                                    <input type="number" class="form-control" id="courtCount" min="1" max="20" value="4">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="startTime" class="form-label">Hora de Inicio Diario</label>
+                                    <input type="time" class="form-control" id="startTime" value="09:00">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="endTime" class="form-label">Hora de Finalización Diaria</label>
+                                    <input type="time" class="form-control" id="endTime" value="21:00">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="matchInterval" class="form-label">Intervalo entre Partidos (min)</label>
+                                    <input type="number" class="form-control" id="matchInterval" min="5" max="60" value="15">
+                                </div>
+                            </div>
+                            
+                            <h5 class="mt-4 mb-3">Configuración de Eliminatorias</h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Emparejamiento en Cuartos</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="pairingMethod" id="pairingRandom" value="random" checked>
+                                        <label class="form-check-label" for="pairingRandom">
+                                            Aleatorio (1° vs 2° de otro grupo)
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="pairingMethod" id="pairingFixed" value="fixed">
+                                        <label class="form-check-label" for="pairingFixed">
+                                            Fijo (Grupo A vs B, C vs D, etc.)
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="pointsPerWin" class="form-label">Puntos por Victoria</label>
+                                    <input type="number" class="form-control" id="pointsPerWin" value="3" min="1" max="10">
+                                    
+                                    <label for="pointsPerTie" class="form-label mt-2">Puntos por Empate</label>
+                                    <input type="number" class="form-control" id="pointsPerTie" value="1" min="0" max="5">
+                                </div>
+                            </div>
+                            
+                            <div class="text-end mt-4">
+                                <button type="button" class="btn btn-success btn-lg" onclick="generateTournament()">
+                                    <i class="bi bi-play-circle"></i> Generar Torneo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-4">
+                        <!-- Vista Previa -->
+                        <div class="card">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0"><i class="bi bi-eye"></i> Vista Previa</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="previewContent">
+                                    <p class="text-muted">Complete la configuración para ver la vista previa</p>
+                                </div>
+                                
+                                <div class="summary-stats mt-3" id="previewStats" style="display: none;">
+                                    <div class="stat-card">
+                                        <div class="stat-value" id="previewMatches">0</div>
+                                        <div class="stat-label">Partidos totales</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-value" id="previewDuration">0h</div>
+                                        <div class="stat-label">Duración estimada</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-value" id="previewDays">0</div>
+                                        <div class="stat-label">Días estimados</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Información Importante -->
+                        <div class="card mt-3">
+                            <div class="card-header bg-warning">
+                                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Información</h5>
+                            </div>
+                            <div class="card-body">
+                                <ul class="small mb-0">
+                                    <li>Los resultados se introducen en tiempo real</li>
+                                    <li>La clasificación se actualiza automáticamente</li>
+                                    <li>Las eliminatorias se generan al completar la fase de grupos</li>
+                                    <li>El calendario se optimiza automáticamente</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de Dashboard -->
+        <div id="dashboardPanel" class="tab-content" style="display: none;">
+            <div class="visualization-panel">
+                <h3 class="mb-4"><i class="bi bi-speedometer2"></i> Dashboard - Control del Torneo</h3>
+                
+                <div id="dashboardStats" class="summary-stats mb-4">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalMatchesStat">0</div>
+                        <div class="stat-label">Partidos totales</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="completedMatchesStat">0</div>
+                        <div class="stat-label">Partidos completados</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="inProgressStat">0</div>
+                        <div class="stat-label">En progreso</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="pendingStat">0</div>
+                        <div class="stat-label">Pendientes</div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Próximos Partidos</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="upcomingMatches">
+                                    <p class="text-muted">No hay partidos próximos</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-warning text-white">
+                                <h5 class="mb-0"><i class="bi bi-play-circle"></i> Partidos en Curso</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="inProgressMatches">
+                                    <p class="text-muted">No hay partidos en curso</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0"><i class="bi bi-check-circle"></i> Últimos Resultados</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="recentResults">
+                                    <p class="text-muted">No hay resultados recientes</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-info">
+                                <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Acciones Rápidas</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-2">
+                                        <button class="btn btn-outline-primary w-100" onclick="startAllMatches()">
+                                            <i class="bi bi-play-fill"></i> Iniciar Todos
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <button class="btn btn-outline-success w-100" onclick="completeAllMatches()">
+                                            <i class="bi bi-check-all"></i> Completar Todos
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <button class="btn btn-outline-warning w-100" onclick="generateKnockoutFromDashboard()">
+                                            <i class="bi bi-trophy"></i> Generar Eliminatorias
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <button class="btn btn-outline-danger w-100" onclick="resetTournament()">
+                                            <i class="bi bi-arrow-clockwise"></i> Reiniciar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de Grupos -->
+        <div id="groupsPanel" class="tab-content" style="display: none;">
+            <div class="visualization-panel">
+                <h3 class="mb-4"><i class="bi bi-people-fill"></i> Fase de Grupos - Clasificación</h3>
+                
+                <div id="groupsContent">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Genera un torneo primero para ver los grupos
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de Eliminatorias -->
+        <div id="knockoutPanel" class="tab-content" style="display: none;">
+            <div class="visualization-panel">
+                <h3 class="mb-4"><i class="bi bi-diagram-3"></i> Fase Eliminatoria</h3>
+                
+                <div id="knockoutContent">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Las eliminatorias aparecerán al completar la fase de grupos
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de Calendario -->
+        <div id="calendarPanel" class="tab-content" style="display: none;">
+            <div class="visualization-panel">
+                <h3 class="mb-4"><i class="bi bi-calendar-week"></i> Calendario de Partidos</h3>
+                
+                <div id="calendarControls" class="mb-4" style="display: none;">
+                    <div class="calendar-navigation">
+                        <div>
+                            <button class="btn btn-outline-primary btn-sm" onclick="previousDay()">
+                                <i class="bi bi-chevron-left"></i> Anterior
+                            </button>
+                            <span class="mx-3" id="currentDayLabel">Día 1</span>
+                            <button class="btn btn-outline-primary btn-sm" onclick="nextDay()">
+                                Siguiente <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                        <div class="day-selector" id="daySelector"></div>
+                    </div>
+                </div>
+                
+                <div id="calendarContent">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Genera un torneo primero para ver el calendario
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar resultado con marcador realista -->
+    <div class="modal fade" id="editResultModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editResultModalLabel">Editar Resultado - Marcador de Pádel</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="matchDetails" class="mb-3">
+                        <p class="mb-1"><strong id="matchPhase"></strong></p>
+                        <p class="mb-1"><i class="bi bi-clock"></i> <span id="matchTime"></span> | <i class="bi bi-geo-alt"></i> Cancha <span id="matchCourt"></span></p>
+                    </div>
+                    
+                    <div class="row align-items-center mb-4">
+                        <div class="col-5 text-end">
+                            <h4 id="pair1Name" class="text-primary"></h4>
+                            <small id="pair1Group" class="text-muted"></small>
+                        </div>
+                        <div class="col-2 text-center">
+                            <div class="display-4">VS</div>
+                        </div>
+                        <div class="col-5">
+                            <h4 id="pair2Name" class="text-primary"></h4>
+                            <small id="pair2Group" class="text-muted"></small>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">Marcador por Sets</h6>
+                            <small class="text-muted">Formato: 6-4, 7-5, 7-6, etc.</small>
+                        </div>
+                        <div class="card-body">
+                            <div id="setsContainer">
+                                <!-- Los sets se generarán dinámicamente aquí -->
+                            </div>
+                            
+                            <div class="mt-3" id="tiebreakSection" style="display: none;">
+                                <hr>
+                                <h6>Super Tiebreak (opcional para desempate):</h6>
+                                <div class="row align-items-center">
+                                    <div class="col-5 text-end">
+                                        <strong id="pair1NameShort"></strong>
+                                    </div>
+                                    <div class="col-2 text-center">
+                                        <input type="number" class="form-control text-center" id="pair1Tiebreak" min="0" max="20" value="0" style="width: 70px; display: inline-block;">
+                                        <span class="mx-2">-</span>
+                                        <input type="number" class="form-control text-center" id="pair2Tiebreak" min="0" max="20" value="0" style="width: 70px; display: inline-block;">
+                                    </div>
+                                    <div class="col-5">
+                                        <strong id="pair2NameShort"></strong>
+                                    </div>
+                                </div>
+                                <div class="text-center mt-2">
+                                    <small class="text-muted">Ejemplo: 10-8, 11-9, etc. (hasta 20 puntos)</small>
+                                </div>
+                            </div>
+                            
+                            <div id="scoreValidation" class="score-validation mt-3" style="display: none;"></div>
+                            
+                            <div class="mt-3">
+                                <div class="alert alert-info small">
+                                    <i class="bi bi-info-circle"></i> <strong>Reglas de puntuación:</strong><br>
+                                    • Set gana quien llegue a 6 juegos con diferencia de 2<br>
+                                    • En caso de 6-6: tiebreak a 7 puntos o super tiebreak<br>
+                                    • 7-5 es un resultado válido (gana 7 con diferencia de 2)<br>
+                                    • 7-6 es válido (gana tiebreak 7-5, 7-4, 7-3, etc.)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success" onclick="saveMatchResultReal()">
+                        <i class="bi bi-check-circle"></i> Guardar Resultado
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Variables globales
+        let tournamentData = null;
+        let currentDay = 0;
+        let editingMatchId = null;
+        
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            // Establecer fecha por defecto (hoy)
+            const today = new Date();
+            document.getElementById('tournamentDate').value = today.toISOString().split('T')[0];
+            
+            // Event listeners
+            document.getElementById('hasGroupStage').addEventListener('change', toggleGroupStage);
+            
+            // Actualizar vista previa cuando cambian valores
+            const previewInputs = [
+                'totalParticipants', 'gamesPerMatch', 'courtCount', 
+                'startTime', 'endTime', 'matchInterval',
+                'playersPerGroup', 'qualifyPerGroup'
+            ];
+            
+            previewInputs.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('change', updatePreview);
+                }
+            });
+            
+            // Inicializar vista previa
+            toggleGroupStage();
+            updatePreview();
+        });
+        
+        // Toggle fase de grupos
+        function toggleGroupStage() {
+            const hasGroupStage = document.getElementById('hasGroupStage').checked;
+            const groupConfig = document.getElementById('groupConfigSection');
+            const qualifyConfig = document.getElementById('qualifyConfigSection');
+            
+            if (hasGroupStage) {
+                groupConfig.style.display = 'block';
+                qualifyConfig.style.display = 'block';
+            } else {
+                groupConfig.style.display = 'none';
+                qualifyConfig.style.display = 'none';
+            }
+            
+            updatePreview();
+        }
+        
+        // Actualizar vista previa
+        function updatePreview() {
+            const totalParticipants = parseInt(document.getElementById('totalParticipants').value);
+            const gamesPerMatch = document.getElementById('gamesPerMatch').value;
+            const courtCount = parseInt(document.getElementById('courtCount').value);
+            const hasGroupStage = document.getElementById('hasGroupStage').checked;
+            
+            // Calcular duración por partido
+            let matchDuration = 30; // 1 set = 30 min
+            if (gamesPerMatch === '3') {
+                matchDuration = 90; // 3 sets = 90 min
+            } else if (gamesPerMatch === '3-tiebreak') {
+                matchDuration = 100; // 3 sets + tiebreak = 100 min
+            }
+            
+            // Calcular estadísticas básicas
+            const totalPairs = totalParticipants / 2;
+            
+            // Calcular partidos
+            let groupMatches = 0;
+            let knockoutMatches = 0;
+            let groups = 0;
+            
+            if (hasGroupStage) {
+                const pairsPerGroup = parseInt(document.getElementById('playersPerGroup').value) || 4;
+                const groupsCount = Math.ceil(totalPairs / pairsPerGroup);
+                groups = groupsCount;
+                const qualifyPerGroup = parseInt(document.getElementById('qualifyPerGroup').value) || 2;
+                const qualifiedPairs = groupsCount * qualifyPerGroup;
+                
+                // Partidos en fase de grupos (todos contra todos)
+                for (let i = 0; i < groupsCount; i++) {
+                    const pairsInGroup = (i < groupsCount - 1) ? pairsPerGroup : (totalPairs - (pairsPerGroup * (groupsCount - 1)));
+                    groupMatches += pairsInGroup * (pairsInGroup - 1) / 2;
+                }
+                
+                // Partidos en eliminatorias
+                let currentPairs = qualifiedPairs;
+                while (currentPairs > 1) {
+                    knockoutMatches += currentPairs / 2;
+                    currentPairs = currentPairs / 2;
+                }
+            } else {
+                // Solo eliminatorias
+                groupMatches = 0;
+                knockoutMatches = totalPairs - 1;
+            }
+            
+            const totalMatches = groupMatches + knockoutMatches;
+            
+            // Calcular tiempo total
+            const totalMinutes = totalMatches * matchDuration;
+            const totalHours = Math.ceil(totalMinutes / 60);
+            
+            // Calcular días necesarios automáticamente
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const matchInterval = parseInt(document.getElementById('matchInterval').value);
+            
+            const startHour = parseInt(startTime.split(':')[0]);
+            const endHour = parseInt(endTime.split(':')[0]);
+            const dailyHours = endHour - startHour;
+            const dailySlots = Math.floor((dailyHours * 60) / (matchDuration + matchInterval));
+            const dailyMatches = dailySlots * courtCount;
+            
+            const daysNeeded = Math.max(1, Math.ceil(totalMatches / dailyMatches));
+            
+            // Actualizar vista previa
+            const previewHTML = `
+                <h6>${document.getElementById('tournamentName').value || 'Nuevo Torneo'}</h6>
+                <p><strong>${totalParticipants}</strong> participantes (${totalPairs} parejas)</p>
+                ${hasGroupStage ? `
+                    <p><strong>${groups} grupos</strong> - ${qualifiedPairs} clasifican</p>
+                ` : '<p><strong>Eliminación directa</strong></p>'}
+                <p><strong>Duración por partido:</strong> ${matchDuration} minutos</p>
+            `;
+            
+            document.getElementById('previewContent').innerHTML = previewHTML;
+            document.getElementById('previewStats').style.display = 'block';
+            document.getElementById('previewMatches').textContent = totalMatches;
+            document.getElementById('previewDuration').textContent = `${totalHours}h`;
+            document.getElementById('previewDays').textContent = daysNeeded;
+        }
+        
+        // Mostrar diferentes pestañas
+        function showTab(tabName) {
+            // Ocultar todos los paneles
+            document.getElementById('configPanel').style.display = 'none';
+            document.getElementById('dashboardPanel').style.display = 'none';
+            document.getElementById('groupsPanel').style.display = 'none';
+            document.getElementById('knockoutPanel').style.display = 'none';
+            document.getElementById('calendarPanel').style.display = 'none';
+            
+            // Desactivar todas las pestañas
+            document.getElementById('config-tab').classList.remove('active');
+            document.getElementById('dashboard-tab').classList.remove('active');
+            document.getElementById('groups-tab').classList.remove('active');
+            document.getElementById('knockout-tab').classList.remove('active');
+            document.getElementById('calendar-tab').classList.remove('active');
+            
+            // Mostrar panel seleccionado
+            document.getElementById(`${tabName}Panel`).style.display = 'block';
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            
+            // Si hay datos del torneo, generar contenido
+            if (tournamentData) {
+                switch(tabName) {
+                    case 'dashboard':
+                        updateDashboard();
+                        break;
+                    case 'groups':
+                        showGroupsPhase();
+                        break;
+                    case 'knockout':
+                        showKnockoutPhase();
+                        break;
+                    case 'calendar':
+                        showCalendar();
+                        break;
+                }
+            }
+        }
+        
+        // Función auxiliar para mezclar arrays
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        
+        // Generar torneo
+        function generateTournament() {
+            // Recoger datos del formulario
+            tournamentData = {
+                name: document.getElementById('tournamentName').value,
+                startDate: document.getElementById('tournamentDate').value,
+                totalParticipants: parseInt(document.getElementById('totalParticipants').value),
+                gamesPerMatch: document.getElementById('gamesPerMatch').value,
+                hasGroupStage: document.getElementById('hasGroupStage').checked,
+                courtCount: parseInt(document.getElementById('courtCount').value),
+                startTime: document.getElementById('startTime').value,
+                endTime: document.getElementById('endTime').value,
+                matchInterval: parseInt(document.getElementById('matchInterval').value),
+                pairingMethod: document.querySelector('input[name="pairingMethod"]:checked').value,
+                pointsPerWin: parseInt(document.getElementById('pointsPerWin').value),
+                pointsPerTie: parseInt(document.getElementById('pointsPerTie').value)
+            };
+            
+            if (tournamentData.hasGroupStage) {
+                tournamentData.playersPerGroup = parseInt(document.getElementById('playersPerGroup').value);
+                tournamentData.qualifyPerGroup = parseInt(document.getElementById('qualifyPerGroup').value);
+            }
+            
+            // Validaciones
+            if (tournamentData.totalParticipants % 2 !== 0) {
+                alert('El número de participantes debe ser par para formar parejas');
+                return;
+            }
+            
+            if (tournamentData.courtCount < 1) {
+                alert('Debe haber al menos 1 cancha disponible');
+                return;
+            }
+            
+            // Generar estructura del torneo
+            generateTournamentStructure();
+            
+            // Generar calendario automático
+            generateAutomaticSchedule();
+            
+            // Mostrar mensaje de éxito
+            alert(`¡Torneo generado exitosamente!\n\nPartidos programados: ${tournamentData.allMatches.length}\nDías necesarios: ${tournamentData.totalDays}`);
+            
+            // Ir al dashboard
+            showTab('dashboard');
+        }
+        
+        // Generar estructura del torneo
+        function generateTournamentStructure() {
+            const totalPairs = tournamentData.totalParticipants / 2;
+            tournamentData.pairs = totalPairs;
+            
+            // Crear parejas
+            tournamentData.participants = [];
+            for (let i = 1; i <= totalPairs; i++) {
+                tournamentData.participants.push({
+                    id: i,
+                    name: `Pareja ${i}`,
+                    player1: `Jugador ${i*2-1}`,
+                    player2: `Jugador ${i*2}`,
+                    wins: 0,
+                    losses: 0,
+                    points: 0,
+                    setsWon: 0,
+                    setsLost: 0,
+                    gamesWon: 0,
+                    gamesLost: 0
+                });
+            }
+            
+            // Generar grupos si hay fase de grupos
+            if (tournamentData.hasGroupStage) {
+                const pairsPerGroup = tournamentData.playersPerGroup;
+                const groupsCount = Math.ceil(totalPairs / pairsPerGroup);
+                
+                tournamentData.groups = [];
+                let pairIndex = 0;
+                
+                // Crear grupos
+                for (let g = 0; g < groupsCount; g++) {
+                    const groupPairs = [];
+                    const pairsInGroup = (g < groupsCount - 1) ? pairsPerGroup : (totalPairs - (pairsPerGroup * (groupsCount - 1)));
+                    
+                    for (let p = 0; p < pairsInGroup; p++) {
+                        if (pairIndex < totalPairs) {
+                            const pair = {
+                                ...tournamentData.participants[pairIndex],
+                                groupId: g + 1,
+                                groupName: `Grupo ${String.fromCharCode(65 + g)}`,
+                                groupPosition: 0,
+                                groupPoints: 0,
+                                groupWins: 0,
+                                groupLosses: 0,
+                                groupSetsWon: 0,
+                                groupSetsLost: 0,
+                                groupGamesWon: 0,
+                                groupGamesLost: 0
+                            };
+                            groupPairs.push(pair);
+                            pairIndex++;
+                        }
+                    }
+                    
+                    tournamentData.groups.push({
+                        id: g + 1,
+                        name: `Grupo ${String.fromCharCode(65 + g)}`,
+                        pairs: groupPairs,
+                        matches: []
+                    });
+                }
+                
+                // Generar TODOS los partidos de fase de grupos
+                tournamentData.groupMatches = [];
+                
+                tournamentData.groups.forEach(group => {
+                    const pairs = group.pairs;
+                    
+                    // Todos contra todos
+                    for (let i = 0; i < pairs.length; i++) {
+                        for (let j = i + 1; j < pairs.length; j++) {
+                            const match = {
+                                id: `G${group.id}-M${tournamentData.groupMatches.length + 1}`,
+                                phase: 'group',
+                                group: group.name,
+                                groupId: group.id,
+                                round: 'Fase de Grupos',
+                                matchNumber: tournamentData.groupMatches.length + 1,
+                                pair1: pairs[i],
+                                pair2: pairs[j],
+                                court: null,
+                                time: null,
+                                date: null,
+                                day: null,
+                                status: 'scheduled', // scheduled, in-progress, completed
+                                completed: false,
+                                winner: null,
+                                loser: null,
+                                score: null,
+                                setScores: [], // Array para guardar scores por set: [{pair1: 6, pair2: 4}, {pair1: 7, pair2: 5}]
+                                pair1Sets: 0,
+                                pair2Sets: 0,
+                                pair1Tiebreak: 0,
+                                pair2Tiebreak: 0,
+                                notes: ''
+                            };
+                            
+                            group.matches.push(match);
+                            tournamentData.groupMatches.push(match);
+                        }
+                    }
+                });
+                
+                // Inicializar arrays para eliminatorias (se llenarán después)
+                tournamentData.knockoutMatches = [];
+                tournamentData.knockoutRounds = [];
+                tournamentData.qualified = [];
+                
+            } else {
+                // Si no hay fase de grupos, solo eliminatorias
+                tournamentData.groupMatches = [];
+                
+                // Generar partidos eliminatorios simples
+                let participants = [...tournamentData.participants];
+                let matchCounter = 1;
+                
+                // Ajustar a potencia de 2
+                let nextPowerOfTwo = 1;
+                while (nextPowerOfTwo < participants.length) nextPowerOfTwo *= 2;
+                
+                // Generar primera ronda
+                tournamentData.knockoutMatches = [];
+                tournamentData.knockoutRounds = [];
+                
+                const firstRoundMatches = [];
+                for (let i = 0; i < participants.length; i += 2) {
+                    if (i + 1 < participants.length) {
+                        const match = {
+                            id: `K${matchCounter}`,
+                            phase: 'knockout',
+                            round: 'Primera Ronda',
+                            roundNumber: 1,
+                            matchNumber: matchCounter,
+                            pair1: participants[i],
+                            pair2: participants[i + 1],
+                            court: null,
+                            time: null,
+                            date: null,
+                            day: null,
+                            status: 'scheduled',
+                            completed: false,
+                            winner: null,
+                            loser: null,
+                            score: null,
+                            setScores: [],
+                            pair1Sets: 0,
+                            pair2Sets: 0
+                        };
+                        firstRoundMatches.push(match);
+                        matchCounter++;
+                    }
+                }
+                
+                tournamentData.knockoutRounds.push({
+                    name: 'Primera Ronda',
+                    matches: firstRoundMatches
+                });
+                
+                tournamentData.knockoutMatches = firstRoundMatches;
+            }
+            
+            // Combinar todos los partidos
+            tournamentData.allMatches = [
+                ...tournamentData.groupMatches,
+                ...tournamentData.knockoutMatches
+            ];
+            
+            tournamentData.totalMatches = tournamentData.allMatches.length;
+        }
+        
+        // Generar calendario automático
+        function generateAutomaticSchedule() {
+            if (!tournamentData) return;
+            
+            // Configuración de horarios
+            const [startHour, startMinute] = tournamentData.startTime.split(':').map(Number);
+            const [endHour, endMinute] = tournamentData.endTime.split(':').map(Number);
+            const startTotalMinutes = startHour * 60 + startMinute;
+            const endTotalMinutes = endHour * 60 + endMinute;
+            const dailyMinutesAvailable = endTotalMinutes - startTotalMinutes;
+            
+            // Calcular duración por partido
+            let matchDuration = 30; // 1 set = 30 min
+            if (tournamentData.gamesPerMatch === '3') {
+                matchDuration = 90; // 3 sets = 90 min
+            } else if (tournamentData.gamesPerMatch === '3-tiebreak') {
+                matchDuration = 100; // 3 sets + tiebreak = 100 min
+            }
+            
+            const interval = tournamentData.matchInterval;
+            
+            // Calcular capacidad por cancha por día
+            const matchesPerCourtPerDay = Math.floor(dailyMinutesAvailable / (matchDuration + interval));
+            
+            // Programar todos los partidos
+            let currentDay = 0;
+            let matchesScheduled = 0;
+            const totalMatches = tournamentData.allMatches.length;
+            
+            tournamentData.scheduleDays = [];
+            
+            // Mientras queden partidos por programar
+            while (matchesScheduled < totalMatches) {
+                const dayMatches = [];
+                const matchesToday = Math.min(totalMatches - matchesScheduled, matchesPerCourtPerDay * tournamentData.courtCount);
+                
+                for (let m = 0; m < matchesToday; m++) {
+                    const matchIndex = matchesScheduled + m;
+                    if (matchIndex < totalMatches) {
+                        const match = tournamentData.allMatches[matchIndex];
+                        
+                        // Calcular hora y cancha
+                        const courtIndex = m % tournamentData.courtCount;
+                        const matchSequence = Math.floor(m / tournamentData.courtCount);
+                        const matchStartMinutes = startTotalMinutes + matchSequence * (matchDuration + interval);
+                        
+                        const hour = Math.floor(matchStartMinutes / 60);
+                        const minute = matchStartMinutes % 60;
+                        const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+                        
+                        // Asignar datos al partido
+                        match.court = courtIndex + 1;
+                        match.time = timeString;
+                        match.date = addDays(tournamentData.startDate, currentDay);
+                        match.day = currentDay;
+                        
+                        dayMatches.push(match);
+                    }
+                }
+                
+                if (dayMatches.length > 0) {
+                    tournamentData.scheduleDays.push({
+                        dayNumber: currentDay + 1,
+                        date: addDays(tournamentData.startDate, currentDay),
+                        matches: [...dayMatches]
+                    });
+                }
+                
+                matchesScheduled += matchesToday;
+                currentDay++;
+            }
+            
+            tournamentData.totalDays = tournamentData.scheduleDays.length;
+        }
+        
+        // Función auxiliar para sumar días a una fecha
+        function addDays(dateString, days) {
+            const date = new Date(dateString);
+            date.setDate(date.getDate() + days);
+            return date.toISOString().split('T')[0];
+        }
+        
+        // Actualizar dashboard
+        function updateDashboard() {
+            if (!tournamentData) return;
+            
+            // Calcular estadísticas
+            const totalMatches = tournamentData.allMatches.length;
+            const completedMatches = tournamentData.allMatches.filter(m => m.status === 'completed').length;
+            const inProgressMatches = tournamentData.allMatches.filter(m => m.status === 'in-progress').length;
+            const pendingMatches = totalMatches - completedMatches - inProgressMatches;
+            
+            // Actualizar estadísticas
+            document.getElementById('totalMatchesStat').textContent = totalMatches;
+            document.getElementById('completedMatchesStat').textContent = completedMatches;
+            document.getElementById('inProgressStat').textContent = inProgressMatches;
+            document.getElementById('pendingStat').textContent = pendingMatches;
+            
+            // Mostrar próximos partidos (3 primeros)
+            const upcoming = tournamentData.allMatches
+                .filter(m => m.status === 'scheduled')
+                .slice(0, 3);
+            
+            let upcomingHTML = '';
+            if (upcoming.length > 0) {
+                upcoming.forEach(match => {
+                    upcomingHTML += `
+                        <div class="match-card upcoming mb-2">
+                            <div class="small">
+                                <strong>${match.pair1.name}</strong> vs <strong>${match.pair2.name}</strong>
+                                <span class="phase-badge ${match.phase === 'group' ? 'phase-group' : 'phase-knockout'}">
+                                    ${match.phase === 'group' ? match.group : match.round}
+                                </span>
+                            </div>
+                            <div class="match-details">
+                                <i class="bi bi-clock"></i> ${match.time} 
+                                <i class="bi bi-geo-alt ms-2"></i> Cancha ${match.court}
+                            </div>
+                            <button class="btn btn-sm btn-primary mt-2" onclick="startMatch('${match.id}')">
+                                <i class="bi bi-play-fill"></i> Iniciar
+                            </button>
+                        </div>
+                    `;
+                });
+            } else {
+                upcomingHTML = '<p class="text-muted">No hay partidos próximos</p>';
+            }
+            
+            document.getElementById('upcomingMatches').innerHTML = upcomingHTML;
+            
+            // Mostrar partidos en curso (todos)
+            const inProgress = tournamentData.allMatches
+                .filter(m => m.status === 'in-progress');
+            
+            let inProgressHTML = '';
+            if (inProgress.length > 0) {
+                inProgress.forEach(match => {
+                    inProgressHTML += `
+                        <div class="match-card in-progress mb-2">
+                            <div class="small">
+                                <strong>${match.pair1.name}</strong> vs <strong>${match.pair2.name}</strong>
+                                <span class="phase-badge ${match.phase === 'group' ? 'phase-group' : 'phase-knockout'}">
+                                    ${match.phase === 'group' ? match.group : match.round}
+                                </span>
+                            </div>
+                            <div class="match-details">
+                                <i class="bi bi-clock"></i> ${match.time} 
+                                <i class="bi bi-geo-alt ms-2"></i> Cancha ${match.court}
+                            </div>
+                            <button class="btn btn-sm btn-success mt-2" onclick="completeMatch('${match.id}')">
+                                <i class="bi bi-flag-fill"></i> Finalizar
+                            </button>
+                        </div>
+                    `;
+                });
+            } else {
+                inProgressHTML = '<p class="text-muted">No hay partidos en curso</p>';
+            }
+            
+            document.getElementById('inProgressMatches').innerHTML = inProgressHTML;
+            
+            // Mostrar últimos resultados (3 últimos)
+            const recentResults = tournamentData.allMatches
+                .filter(m => m.status === 'completed')
+                .slice(-3)
+                .reverse();
+            
+            let resultsHTML = '';
+            if (recentResults.length > 0) {
+                recentResults.forEach(match => {
+                    // Mostrar marcador en formato 6-4, 7-5
+                    let scoreDisplay = '';
+                    if (match.setScores && match.setScores.length > 0) {
+                        scoreDisplay = match.setScores.map(set => `${set.pair1}-${set.pair2}`).join(', ');
+                    } else {
+                        scoreDisplay = `${match.pair1Sets}-${match.pair2Sets}`;
+                    }
+                    
+                    resultsHTML += `
+                        <div class="match-card completed mb-2">
+                            <div class="small">
+                                <strong>${match.pair1.name}</strong> ${scoreDisplay} <strong>${match.pair2.name}</strong>
+                            </div>
+                            <div class="match-details">
+                                Ganador: <strong>${match.winner.name}</strong>
+                                <button class="btn btn-sm btn-outline-secondary float-end" onclick="editMatchResult('${match.id}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                resultsHTML = '<p class="text-muted">No hay resultados recientes</p>';
+            }
+            
+            document.getElementById('recentResults').innerHTML = resultsHTML;
+        }
+        
+        // Mostrar fase de grupos
+        function showGroupsPhase() {
+            if (!tournamentData || !tournamentData.hasGroupStage) {
+                document.getElementById('groupsContent').innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        Este torneo no tiene fase de grupos configurada
+                    </div>
+                `;
+                return;
+            }
+            
+            let groupsHTML = `
+                <div class="summary-stats mb-4">
+                    <div class="stat-card">
+                        <div class="stat-value">${tournamentData.groups.length}</div>
+                        <div class="stat-label">Grupos</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${tournamentData.groupMatches.filter(m => m.status === 'completed').length}/${tournamentData.groupMatches.length}</div>
+                        <div class="stat-label">Partidos completados</div>
+                    </div>
+                </div>
+            `;
+            
+            // Para cada grupo, calcular clasificación actual
+            tournamentData.groups.forEach(group => {
+                // Calcular estadísticas de cada pareja en el grupo
+                group.pairs.forEach(pair => {
+                    // Reiniciar estadísticas
+                    pair.groupPoints = 0;
+                    pair.groupWins = 0;
+                    pair.groupLosses = 0;
+                    pair.groupSetsWon = 0;
+                    pair.groupSetsLost = 0;
+                    pair.groupGamesWon = 0;
+                    pair.groupGamesLost = 0;
+                    
+                    // Buscar partidos de esta pareja
+                    const pairMatches = group.matches.filter(m => 
+                        m.pair1.id === pair.id || m.pair2.id === pair.id
+                    );
+                    
+                    pairMatches.forEach(match => {
+                        if (match.status === 'completed') {
+                            if (match.winner.id === pair.id) {
+                                pair.groupWins++;
+                                pair.groupPoints += tournamentData.pointsPerWin;
+                            } else {
+                                pair.groupLosses++;
+                            }
+                            
+                            // Contar sets y juegos
+                            if (match.pair1.id === pair.id) {
+                                pair.groupSetsWon += match.pair1Sets;
+                                pair.groupSetsLost += match.pair2Sets;
+                                
+                                // Sumar juegos
+                                if (match.setScores && match.setScores.length > 0) {
+                                    match.setScores.forEach(set => {
+                                        pair.groupGamesWon += set.pair1;
+                                        pair.groupGamesLost += set.pair2;
+                                    });
+                                }
+                            } else {
+                                pair.groupSetsWon += match.pair2Sets;
+                                pair.groupSetsLost += match.pair1Sets;
+                                
+                                // Sumar juegos
+                                if (match.setScores && match.setScores.length > 0) {
+                                    match.setScores.forEach(set => {
+                                        pair.groupGamesWon += set.pair2;
+                                        pair.groupGamesLost += set.pair1;
+                                    });
+                                }
+                            }
+                        }
+                    });
+                });
+                
+                // Ordenar por puntos, luego por diferencia de sets, luego por diferencia de juegos
+                group.pairs.sort((a, b) => {
+                    if (b.groupPoints !== a.groupPoints) {
+                        return b.groupPoints - a.groupPoints;
+                    }
+                    // Diferencia de sets
+                    const setDiffA = a.groupSetsWon - a.groupSetsLost;
+                    const setDiffB = b.groupSetsWon - b.groupSetsLost;
+                    if (setDiffB !== setDiffA) {
+                        return setDiffB - setDiffA;
+                    }
+                    // Diferencia de juegos
+                    const gameDiffA = a.groupGamesWon - a.groupGamesLost;
+                    const gameDiffB = b.groupGamesWon - b.groupGamesLost;
+                    return gameDiffB - gameDiffA;
+                });
+                
+                // Asignar posiciones
+                group.pairs.forEach((pair, index) => {
+                    pair.groupPosition = index + 1;
+                });
+                
+                groupsHTML += `
+                    <div class="card mb-4">
+                        <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                            <strong>${group.name}</strong>
+                            <span>${tournamentData.qualifyPerGroup} clasifican</span>
+                        </div>
+                        <div class="card-body">
+                            <h6>Clasificación Actual:</h6>
+                            <table class="table table-sm group-table">
+                                <thead>
+                                    <tr>
+                                        <th>Pos</th>
+                                        <th>Pareja</th>
+                                        <th>PJ</th>
+                                        <th>G</th>
+                                        <th>P</th>
+                                        <th>Sets +/-</th>
+                                        <th>Juegos +/-</th>
+                                        <th>Pts</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                
+                group.pairs.forEach((pair, index) => {
+                    const isQualified = index < tournamentData.qualifyPerGroup;
+                    const matchesPlayed = pair.groupWins + pair.groupLosses;
+                    const setDifference = pair.groupSetsWon - pair.groupSetsLost;
+                    const gameDifference = pair.groupGamesWon - pair.groupGamesLost;
+                    const positionBadge = index === 0 ? 'first-place' : index === 1 ? 'second-place' : 'third-place';
+                    
+                    groupsHTML += `
+                        <tr class="${isQualified ? 'table-success' : ''}">
+                            <td>
+                                <span class="position-badge ${positionBadge}">
+                                    ${index + 1}°
+                                </span>
+                            </td>
+                            <td><strong>${pair.name}</strong></td>
+                            <td>${matchesPlayed}</td>
+                            <td>${pair.groupWins}</td>
+                            <td>${pair.groupLosses}</td>
+                            <td>${setDifference > 0 ? '+' : ''}${setDifference}</td>
+                            <td>${gameDifference > 0 ? '+' : ''}${gameDifference}</td>
+                            <td><strong>${pair.groupPoints}</strong></td>
+                            <td>
+                                <span class="qualification-indicator ${isQualified ? 'qualified' : matchesPlayed === group.pairs.length - 1 ? 'not-qualified' : 'pending'}"></span>
+                                ${isQualified ? 'Clasificado' : matchesPlayed === group.pairs.length - 1 ? 'Eliminado' : 'En juego'}
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                groupsHTML += `
+                                </tbody>
+                            </table>
+                            
+                            <h6 class="mt-4">Partidos del Grupo:</h6>
+                            <div class="group-match-grid">
+                `;
+                
+                // Mostrar partidos del grupo
+                group.matches.forEach(match => {
+                    const statusClass = match.status === 'completed' ? 'completed' : 
+                                      match.status === 'in-progress' ? 'in-progress' : 'upcoming';
+                    
+                    // Mostrar marcador en formato 6-4, 7-5
+                    let scoreDisplay = '';
+                    if (match.status === 'completed' && match.setScores && match.setScores.length > 0) {
+                        scoreDisplay = match.setScores.map(set => `${set.pair1}-${set.pair2}`).join(', ');
+                    }
+                    
+                    groupsHTML += `
+                        <div class="match-card ${statusClass}">
+                            <div class="small d-flex justify-content-between">
+                                <span>
+                                    <strong>${match.pair1.name}</strong> vs <strong>${match.pair2.name}</strong>
+                                </span>
+                                <span class="match-status status-${match.status}">
+                                    ${match.status === 'completed' ? 'Completado' : 
+                                     match.status === 'in-progress' ? 'En juego' : 'Programado'}
+                                </span>
+                            </div>
+                            
+                            ${match.status === 'completed' ? `
+                                <div class="score-display text-center my-2">
+                                    ${scoreDisplay || `${match.pair1Sets}-${match.pair2Sets}`}
+                                </div>
+                                <div class="match-details">
+                                    Ganador: <strong>${match.winner.name}</strong>
+                                </div>
+                            ` : ''}
+                            
+                            <div class="match-controls">
+                                ${match.status === 'scheduled' ? `
+                                    <button class="btn btn-sm btn-primary" onclick="startMatch('${match.id}')">
+                                        <i class="bi bi-play-fill"></i> Iniciar
+                                    </button>
+                                ` : ''}
+                                
+                                ${match.status === 'in-progress' ? `
+                                    <button class="btn btn-sm btn-success" onclick="completeMatch('${match.id}')">
+                                        <i class="bi bi-flag-fill"></i> Finalizar
+                                    </button>
+                                ` : ''}
+                                
+                                ${match.status === 'completed' ? `
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="editMatchResult('${match.id}')">
+                                        <i class="bi bi-pencil"></i> Editar
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="resetMatch('${match.id}')">
+                                        <i class="bi bi-x-circle"></i> Reiniciar
+                                    </button>
+                                ` : ''}
+                            </div>
+                            
+                            <div class="match-details">
+                                <i class="bi bi-clock"></i> ${match.time} 
+                                <i class="bi bi-geo-alt ms-2"></i> Cancha ${match.court}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                groupsHTML += `
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            // Botón para generar eliminatorias (si todos los partidos de grupos están completados)
+            const allGroupMatchesCompleted = tournamentData.groupMatches.every(m => m.status === 'completed');
+            
+            if (allGroupMatchesCompleted && tournamentData.knockoutMatches.length === 0) {
+                groupsHTML += `
+                    <div class="text-center mt-4">
+                        <button class="btn btn-success btn-lg" onclick="generateKnockoutStage()">
+                            <i class="bi bi-trophy"></i> Generar Fase Eliminatoria
+                        </button>
+                        <p class="text-muted mt-2">Todos los partidos de grupos están completados</p>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('groupsContent').innerHTML = groupsHTML;
+        }
+        
+        // Generar fase eliminatoria después de completar grupos
+        function generateKnockoutStage() {
+            if (!tournamentData || !tournamentData.hasGroupStage) return;
+            
+            // Determinar clasificados
+            tournamentData.qualified = [];
+            tournamentData.firstPlaces = [];
+            tournamentData.secondPlaces = [];
+            
+            tournamentData.groups.forEach(group => {
+                // Ordenar por posición en grupo
+                const sortedPairs = [...group.pairs].sort((a, b) => a.groupPosition - b.groupPosition);
+                
+                // Tomar los clasificados según configuración
+                for (let i = 0; i < Math.min(tournamentData.qualifyPerGroup, sortedPairs.length); i++) {
+                    const qualifiedPair = {
+                        ...sortedPairs[i],
+                        originalGroup: group.name,
+                        position: i + 1
+                    };
+                    
+                    tournamentData.qualified.push(qualifiedPair);
+                    
+                    if (i === 0) {
+                        tournamentData.firstPlaces.push(qualifiedPair);
+                    } else if (i === 1) {
+                        tournamentData.secondPlaces.push(qualifiedPair);
+                    }
+                }
+            });
+            
+            // Emparejar para cuartos
+            tournamentData.knockoutMatches = [];
+            
+            let availableSeconds = [...tournamentData.secondPlaces];
+            
+            if (tournamentData.pairingMethod === 'random') {
+                shuffleArray(availableSeconds);
+            }
+            
+            // Emparejar cada primer puesto con un segundo puesto de OTRO grupo
+            const quarterFinalPairs = [];
+            
+            tournamentData.firstPlaces.forEach((firstPlace, index) => {
+                let secondIndex = -1;
+                
+                if (tournamentData.pairingMethod === 'fixed') {
+                    // Emparejamiento fijo: Grupo A vs B, C vs D, etc.
+                    secondIndex = index % 2 === 0 ? 
+                        (index + 1) % availableSeconds.length : 
+                        (index - 1) % availableSeconds.length;
+                } else {
+                    // Emparejamiento aleatorio: buscar cualquier segundo de otro grupo
+                    secondIndex = availableSeconds.findIndex(second => 
+                        second.originalGroup !== firstPlace.originalGroup
+                    );
+                    
+                    if (secondIndex === -1) {
+                        secondIndex = 0;
+                    }
+                }
+                
+                const secondPlace = availableSeconds.splice(secondIndex, 1)[0];
+                
+                if (secondPlace) {
+                    quarterFinalPairs.push({
+                        matchNumber: quarterFinalPairs.length + 1,
+                        pair1: firstPlace,
+                        pair2: secondPlace,
+                        description: `1° ${firstPlace.originalGroup} vs 2° ${secondPlace.originalGroup}`
+                    });
+                }
+            });
+            
+            // Generar partidos de cuartos
+            tournamentData.knockoutRounds = [];
+            let matchIdCounter = tournamentData.groupMatches.length + 1;
+            
+            // CUARTOS DE FINAL
+            const quarterFinalMatches = [];
+            quarterFinalPairs.forEach(pair => {
+                const match = {
+                    id: `K${matchIdCounter}`,
+                    phase: 'knockout',
+                    round: 'Cuartos de Final',
+                    roundNumber: 1,
+                    matchNumber: pair.matchNumber,
+                    pair1: pair.pair1,
+                    pair2: pair.pair2,
+                    court: null,
+                    time: null,
+                    date: null,
+                    day: null,
+                    status: 'scheduled',
+                    completed: false,
+                    winner: null,
+                    loser: null,
+                    score: null,
+                    setScores: [],
+                    pair1Sets: 0,
+                    pair2Sets: 0,
+                    notes: pair.description
+                };
+                quarterFinalMatches.push(match);
+                tournamentData.knockoutMatches.push(match);
+                matchIdCounter++;
+            });
+            
+            tournamentData.knockoutRounds.push({
+                name: 'Cuartos de Final',
+                matches: quarterFinalMatches
+            });
+            
+            // SEMIFINALES (placeholders)
+            const semiFinalMatches = [];
+            for (let i = 0; i < 2; i++) {
+                const match = {
+                    id: `K${matchIdCounter}`,
+                    phase: 'knockout',
+                    round: 'Semifinales',
+                    roundNumber: 2,
+                    matchNumber: i + 1,
+                    pair1: { id: -1, name: `Ganador C${i*2 + 1}` },
+                    pair2: { id: -2, name: `Ganador C${i*2 + 2}` },
+                    court: null,
+                    time: null,
+                    date: null,
+                    day: null,
+                    status: 'scheduled',
+                    completed: false,
+                    winner: null,
+                    loser: null,
+                    score: null,
+                    setScores: [],
+                    pair1Sets: 0,
+                    pair2Sets: 0,
+                    notes: `Semifinal ${i + 1}`
+                };
+                semiFinalMatches.push(match);
+                tournamentData.knockoutMatches.push(match);
+                matchIdCounter++;
+            }
+            
+            tournamentData.knockoutRounds.push({
+                name: 'Semifinales',
+                matches: semiFinalMatches
+            });
+            
+            // FINAL (placeholder)
+            const finalMatch = {
+                id: `K${matchIdCounter}`,
+                phase: 'knockout',
+                round: 'Final',
+                roundNumber: 3,
+                matchNumber: 1,
+                pair1: { id: -3, name: 'Ganador SF1' },
+                pair2: { id: -4, name: 'Ganador SF2' },
+                court: null,
+                time: null,
+                date: null,
+                day: null,
+                status: 'scheduled',
+                completed: false,
+                winner: null,
+                loser: null,
+                score: null,
+                setScores: [],
+                pair1Sets: 0,
+                pair2Sets: 0,
+                notes: 'Gran Final'
+            };
+            
+            tournamentData.knockoutRounds.push({
+                name: 'Final',
+                matches: [finalMatch]
+            });
+            
+            tournamentData.knockoutMatches.push(finalMatch);
+            
+            // Actualizar lista completa de partidos
+            tournamentData.allMatches = [
+                ...tournamentData.groupMatches,
+                ...tournamentData.knockoutMatches
+            ];
+            
+            // Re-programar calendario con nuevos partidos
+            generateAutomaticSchedule();
+            
+            alert('¡Fase eliminatoria generada! Revisa la pestaña de Eliminatorias.');
+            showTab('knockout');
+        }
+        
+        // Mostrar fase eliminatoria
+        function showKnockoutPhase() {
+            if (!tournamentData || tournamentData.knockoutMatches.length === 0) {
+                document.getElementById('knockoutContent').innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        ${tournamentData && tournamentData.hasGroupStage ? 
+                          'Completa la fase de grupos para generar las eliminatorias' : 
+                          'Genera un torneo primero para ver las eliminatorias'}
+                    </div>
+                `;
+                return;
+            }
+            
+            let knockoutHTML = `
+                <div class="summary-stats mb-4">
+                    <div class="stat-card">
+                        <div class="stat-value">${tournamentData.knockoutMatches.filter(m => m.status === 'completed').length}/${tournamentData.knockoutMatches.length}</div>
+                        <div class="stat-label">Partidos completados</div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-success">
+                    <i class="bi bi-lightbulb"></i> 
+                    <strong>Emparejamiento en cuartos:</strong> 1° de grupo vs 2° de otro grupo
+                    ${tournamentData.pairingMethod === 'fixed' ? '(emparejamiento fijo)' : '(emparejamiento aleatorio)'}
+                </div>
+                
+                <div class="tournament-bracket">
+            `;
+            
+            // Mostrar cada ronda eliminatoria
+            tournamentData.knockoutRounds.forEach(round => {
+                knockoutHTML += `
+                    <div class="bracket-round">
+                        <h6 class="text-center mb-3">${round.name}</h6>
+                `;
+                
+                round.matches.forEach(match => {
+                    const isPlaceholder1 = match.pair1.id < 0;
+                    const isPlaceholder2 = match.pair2.id < 0;
+                    const isCompleted = match.status === 'completed';
+                    const matchClass = isCompleted ? 'bracket-match completed' : 'bracket-match';
+                    
+                    // Mostrar marcador en formato 6-4, 7-5
+                    let scoreDisplay = '';
+                    if (isCompleted && match.setScores && match.setScores.length > 0) {
+                        scoreDisplay = match.setScores.map(set => `${set.pair1}-${set.pair2}`).join(', ');
+                    }
+                    
+                    knockoutHTML += `
+                        <div class="${matchClass} ${match.winner ? 'winner-highlight' : ''}" id="match-${match.id}">
+                            <div class="small">
+                                ${isPlaceholder1 ? '' : '<span class="position-badge first-place">1°</span>'}
+                                <strong>${match.pair1.name}</strong>
+                                ${isPlaceholder1 ? '' : `<small class="text-muted">(${match.pair1.originalGroup})</small>`}
+                            </div>
+                            <div class="small">
+                                ${isPlaceholder2 ? '' : '<span class="position-badge second-place">2°</span>'}
+                                <strong>${match.pair2.name}</strong>
+                                ${isPlaceholder2 ? '' : `<small class="text-muted">(${match.pair2.originalGroup})</small>`}
+                            </div>
+                            
+                            ${isCompleted ? `
+                                <div class="score-display text-center my-2">
+                                    ${scoreDisplay || `${match.pair1Sets}-${match.pair2Sets}`}
+                                </div>
+                                <div class="match-details text-center">
+                                    Ganador: <strong>${match.winner.name}</strong>
+                                </div>
+                            ` : `
+                                <div class="text-center mt-1">
+                                    <strong class="text-primary">VS</strong>
+                                </div>
+                            `}
+                            
+                            ${match.time ? `
+                                <div class="small text-center mt-1">
+                                    <i class="bi bi-clock"></i> ${match.time} 
+                                    <i class="bi bi-geo-alt ms-2"></i> Cancha ${match.court}
+                                </div>
+                            ` : ''}
+                            
+                            <div class="match-controls justify-content-center mt-2">
+                                ${match.status === 'scheduled' && !isPlaceholder1 && !isPlaceholder2 ? `
+                                    <button class="btn btn-sm btn-primary" onclick="startMatch('${match.id}')">
+                                        <i class="bi bi-play-fill"></i> Iniciar
+                                    </button>
+                                ` : ''}
+                                
+                                ${match.status === 'in-progress' ? `
+                                    <button class="btn btn-sm btn-success" onclick="completeMatch('${match.id}')">
+                                        <i class="bi bi-flag-fill"></i> Finalizar
+                                    </button>
+                                ` : ''}
+                                
+                                ${match.status === 'completed' ? `
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="editMatchResult('${match.id}')">
+                                        <i class="bi bi-pencil"></i> Editar
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                knockoutHTML += `</div>`;
+            });
+            
+            knockoutHTML += `</div>`;
+            
+            document.getElementById('knockoutContent').innerHTML = knockoutHTML;
+            
+            // Actualizar placeholders si hay ganadores
+            updateKnockoutPlaceholders();
+        }
+        
+        // Actualizar placeholders en eliminatorias
+        function updateKnockoutPlaceholders() {
+            if (!tournamentData || !tournamentData.knockoutRounds) return;
+            
+            // Para semifinales
+            tournamentData.knockoutRounds[1].matches.forEach((semifinal, index) => {
+                const quarter1 = tournamentData.knockoutRounds[0].matches[index * 2];
+                const quarter2 = tournamentData.knockoutRounds[0].matches[index * 2 + 1];
+                
+                if (quarter1 && quarter1.status === 'completed' && quarter1.winner) {
+                    semifinal.pair1 = quarter1.winner;
+                }
+                
+                if (quarter2 && quarter2.status === 'completed' && quarter2.winner) {
+                    semifinal.pair2 = quarter2.winner;
+                }
+                
+                // Si ambos están listos, activar la semifinal
+                if (semifinal.pair1.id > 0 && semifinal.pair2.id > 0) {
+                    semifinal.status = 'scheduled';
+                }
+            });
+            
+            // Para final
+            const final = tournamentData.knockoutRounds[2].matches[0];
+            const semifinal1 = tournamentData.knockoutRounds[1].matches[0];
+            const semifinal2 = tournamentData.knockoutRounds[1].matches[1];
+            
+            if (semifinal1 && semifinal1.status === 'completed' && semifinal1.winner) {
+                final.pair1 = semifinal1.winner;
+            }
+            
+            if (semifinal2 && semifinal2.status === 'completed' && semifinal2.winner) {
+                final.pair2 = semifinal2.winner;
+            }
+            
+            // Si ambos están listos, activar la final
+            if (final.pair1.id > 0 && final.pair2.id > 0) {
+                final.status = 'scheduled';
+            }
+        }
+        
+        // Mostrar calendario
+        function showCalendar() {
+            if (!tournamentData || !tournamentData.scheduleDays) {
+                document.getElementById('calendarContent').innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Genera un torneo primero para ver el calendario
+                    </div>
+                `;
+                return;
+            }
+            
+            // Generar navegación de días
+            const daySelector = document.getElementById('daySelector');
+            daySelector.innerHTML = '';
+            
+            tournamentData.scheduleDays.forEach((day, index) => {
+                const dayBtn = document.createElement('button');
+                dayBtn.className = `day-btn ${index === currentDay ? 'active' : ''}`;
+                dayBtn.textContent = `Día ${day.dayNumber}`;
+                dayBtn.onclick = () => {
+                    currentDay = index;
+                    updateCalendarDay();
+                };
+                daySelector.appendChild(dayBtn);
+            });
+            
+            document.getElementById('calendarControls').style.display = 'block';
+            updateCalendarDay();
+        }
+        
+        function updateCalendarDay() {
+            if (!tournamentData || !tournamentData.scheduleDays[currentDay]) return;
+            
+            const day = tournamentData.scheduleDays[currentDay];
+            const date = new Date(day.date);
+            const dateFormatted = date.toLocaleDateString('es-ES', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            document.getElementById('currentDayLabel').textContent = `Día ${day.dayNumber} - ${dateFormatted}`;
+            
+            // Actualizar botones activos
+            document.querySelectorAll('.day-btn').forEach((btn, index) => {
+                btn.classList.toggle('active', index === currentDay);
+            });
+            
+            // Generar contenido del día
+            let calendarHTML = `
+                <div class="schedule-day">
+                    <h5>
+                        <i class="bi bi-calendar-date"></i> Día ${day.dayNumber}: ${dateFormatted}
+                    </h5>
+                    <p class="text-muted">
+                        <i class="bi bi-clock"></i> Horario: ${tournamentData.startTime} - ${tournamentData.endTime} |
+                        <i class="bi bi-geo-alt ms-2"></i> ${tournamentData.courtCount} canchas
+                    </p>
+                    <div class="court-schedule">
+            `;
+            
+            // Agrupar partidos por cancha
+            const matchesByCourt = {};
+            day.matches.forEach(match => {
+                if (!matchesByCourt[match.court]) {
+                    matchesByCourt[match.court] = [];
+                }
+                matchesByCourt[match.court].push(match);
+            });
+            
+            // Mostrar por cancha
+            for (let court = 1; court <= tournamentData.courtCount; court++) {
+                const courtMatches = matchesByCourt[court] || [];
+                
+                calendarHTML += `
+                    <div class="court-column">
+                        <div class="court-header">
+                            <i class="bi bi-geo-alt"></i> Cancha ${court}
+                        </div>
+                `;
+                
+                if (courtMatches.length > 0) {
+                    // Ordenar por hora
+                    courtMatches.sort((a, b) => a.time.localeCompare(b.time));
+                    
+                    courtMatches.forEach(match => {
+                        const statusClass = match.status === 'completed' ? 'completed' : 
+                                          match.status === 'in-progress' ? 'in-progress' : 'upcoming';
+                        const phaseBadge = match.phase === 'group' ? 
+                            `<span class="phase-badge phase-group">${match.group}</span>` :
+                            `<span class="phase-badge phase-knockout">${match.round}</span>`;
+                        
+                        // Mostrar marcador en formato 6-4, 7-5
+                        let scoreDisplay = '';
+                        if (match.status === 'completed' && match.setScores && match.setScores.length > 0) {
+                            scoreDisplay = match.setScores.map(set => `${set.pair1}-${set.pair2}`).join(', ');
+                        }
+                        
+                        calendarHTML += `
+                            <div class="match-card ${statusClass}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="match-time">
+                                            <i class="bi bi-clock"></i> ${match.time}
+                                        </div>
+                                        <div class="mt-1">
+                                            <strong>${match.pair1.name}</strong> vs <strong>${match.pair2.name}</strong>
+                                            ${phaseBadge}
+                                        </div>
+                                    </div>
+                                    <span class="match-status status-${match.status}">
+                                        ${match.status === 'completed' ? '✓' : 
+                                         match.status === 'in-progress' ? '▶' : '⏱'}
+                                    </span>
+                                </div>
+                                
+                                ${match.status === 'completed' ? `
+                                    <div class="score-display text-center my-2">
+                                        ${scoreDisplay || `${match.pair1Sets}-${match.pair2Sets}`}
+                                    </div>
+                                    <div class="match-details">
+                                        Ganador: <strong>${match.winner.name}</strong>
+                                    </div>
+                                ` : ''}
+                                
+                                <div class="match-controls mt-2">
+                                    ${match.status === 'scheduled' ? `
+                                        <button class="btn btn-sm btn-primary" onclick="startMatch('${match.id}')">
+                                            <i class="bi bi-play-fill"></i> Iniciar
+                                        </button>
+                                    ` : ''}
+                                    
+                                    ${match.status === 'in-progress' ? `
+                                        <button class="btn btn-sm btn-success" onclick="completeMatch('${match.id}')">
+                                            <i class="bi bi-flag-fill"></i> Finalizar
+                                        </button>
+                                    ` : ''}
+                                    
+                                    ${match.status === 'completed' ? `
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="editMatchResult('${match.id}')">
+                                            <i class="bi bi-pencil"></i> Editar
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    calendarHTML += `
+                        <div class="text-center text-muted py-3">
+                            <i class="bi bi-emoji-smile"></i><br>
+                            Sin partidos programados
+                        </div>
+                    `;
+                }
+                
+                calendarHTML += `</div>`;
+            }
+            
+            calendarHTML += `</div></div>`;
+            
+            document.getElementById('calendarContent').innerHTML = calendarHTML;
+        }
+        
+        function previousDay() {
+            if (currentDay > 0) {
+                currentDay--;
+                updateCalendarDay();
+            }
+        }
+        
+        function nextDay() {
+            if (tournamentData && currentDay < tournamentData.scheduleDays.length - 1) {
+                currentDay++;
+                updateCalendarDay();
+            }
+        }
+        
+        // Funciones de gestión de partidos
+        function startMatch(matchId) {
+            const match = findMatchById(matchId);
+            if (match) {
+                match.status = 'in-progress';
+                updateAllViews();
+                alert(`Partido ${match.pair1.name} vs ${match.pair2.name} iniciado`);
+            }
+        }
+        
+        function completeMatch(matchId) {
+            editingMatchId = matchId;
+            const match = findMatchById(matchId);
+            
+            if (match) {
+                // Rellenar datos del modal
+                document.getElementById('matchPhase').textContent = `${match.phase === 'group' ? match.group : match.round}`;
+                document.getElementById('matchTime').textContent = match.time;
+                document.getElementById('matchCourt').textContent = match.court;
+                
+                document.getElementById('pair1Name').textContent = match.pair1.name;
+                document.getElementById('pair2Name').textContent = match.pair2.name;
+                document.getElementById('pair1NameShort').textContent = match.pair1.name;
+                document.getElementById('pair2NameShort').textContent = match.pair2.name;
+                
+                // Mostrar grupo si existe
+                document.getElementById('pair1Group').textContent = match.pair1.originalGroup ? `(${match.pair1.originalGroup})` : '';
+                document.getElementById('pair2Group').textContent = match.pair2.originalGroup ? `(${match.pair2.originalGroup})` : '';
+                
+                // Generar inputs para sets
+                const setsContainer = document.getElementById('setsContainer');
+                setsContainer.innerHTML = '';
+                
+                // Determinar número de sets
+                const numSets = tournamentData.gamesPerMatch === '1' ? 1 : 3;
+                
+                for (let i = 0; i < numSets; i++) {
+                    const existingScore = match.setScores && match.setScores[i] ? match.setScores[i] : { pair1: '', pair2: '' };
+                    
+                    const setHtml = `
+                        <div class="row align-items-center score-input-row">
+                            <div class="col-3">
+                                <div class="score-input-label">Set ${i + 1}:</div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <input type="text" class="set-score-input" id="set${i+1}Pair1" 
+                                       placeholder="6" value="${existingScore.pair1 || ''}" 
+                                       oninput="validateScoreInput(this)">
+                                <span class="mx-2">-</span>
+                                <input type="text" class="set-score-input" id="set${i+1}Pair2" 
+                                       placeholder="4" value="${existingScore.pair2 || ''}" 
+                                       oninput="validateScoreInput(this)">
+                            </div>
+                            <div class="col-5">
+                                <small class="text-muted">Ej: 6-4, 7-5, 7-6</small>
+                            </div>
+                        </div>
+                    `;
+                    setsContainer.innerHTML += setHtml;
+                }
+                
+                // Mostrar/ocultar sección de tiebreak
+                const tiebreakSection = document.getElementById('tiebreakSection');
+                if (tournamentData.gamesPerMatch === '3-tiebreak') {
+                    tiebreakSection.style.display = 'block';
+                    document.getElementById('pair1Tiebreak').value = match.pair1Tiebreak || 0;
+                    document.getElementById('pair2Tiebreak').value = match.pair2Tiebreak || 0;
+                } else {
+                    tiebreakSection.style.display = 'none';
+                }
+                
+                // Limpiar validación previa
+                document.getElementById('scoreValidation').style.display = 'none';
+                document.getElementById('scoreValidation').innerHTML = '';
+                
+                // Mostrar modal
+                const modal = new bootstrap.Modal(document.getElementById('editResultModal'));
+                modal.show();
+            }
+        }
+        
+        // Validar entrada de score
+        function validateScoreInput(input) {
+            // Limpiar cualquier validación previa
+            input.classList.remove('invalid-score');
+            
+            // Validar que sea número
+            const value = input.value.trim();
+            if (value === '') return true;
+            
+            const numValue = parseInt(value);
+            if (isNaN(numValue) || numValue < 0 || numValue > 10) {
+                input.classList.add('invalid-score');
+                return false;
+            }
+            
+            return true;
+        }
+        
+        function editMatchResult(matchId) {
+            completeMatch(matchId); // Reutiliza la misma función
+        }
+        
+        // Guardar resultado con marcador realista
+        function saveMatchResultReal() {
+            const match = findMatchById(editingMatchId);
+            if (!match) return;
+            
+            // Obtener scores de los sets
+            const numSets = tournamentData.gamesPerMatch === '1' ? 1 : 3;
+            const setScores = [];
+            let isValid = true;
+            let validationMessage = '';
+            
+            for (let i = 0; i < numSets; i++) {
+                const pair1Score = document.getElementById(`set${i+1}Pair1`).value.trim();
+                const pair2Score = document.getElementById(`set${i+1}Pair2`).value.trim();
+                
+                // Si ambos están vacíos, omitir (set no jugado)
+                if (pair1Score === '' && pair2Score === '') {
+                    continue;
+                }
+                
+                // Validar que ambos tengan valor
+                if (pair1Score === '' || pair2Score === '') {
+                    isValid = false;
+                    validationMessage = `Falta el marcador en el Set ${i+1}`;
+                    break;
+                }
+                
+                const p1 = parseInt(pair1Score);
+                const p2 = parseInt(pair2Score);
+                
+                // Validar números
+                if (isNaN(p1) || isNaN(p2) || p1 < 0 || p2 < 0) {
+                    isValid = false;
+                    validationMessage = `Marcador inválido en Set ${i+1}`;
+                    break;
+                }
+                
+                // Validar reglas del pádel/tenis
+                let setValid = false;
+                
+                // Caso normal: 6-0, 6-1, 6-2, 6-3, 6-4
+                if ((p1 === 6 && p2 <= 4) || (p2 === 6 && p1 <= 4)) {
+                    setValid = true;
+                }
+                // Caso 7-5
+                else if ((p1 === 7 && p2 === 5) || (p2 === 7 && p1 === 5)) {
+                    setValid = true;
+                }
+                // Caso 7-6 (tiebreak)
+                else if ((p1 === 7 && p2 === 6) || (p2 === 7 && p1 === 6)) {
+                    setValid = true;
+                }
+                // Caso super tiebreak (10-8, etc.) - solo para último set si es 3-tiebreak
+                else if (tournamentData.gamesPerMatch === '3-tiebreak' && i === 2) {
+                    if ((p1 >= 10 && p1 - p2 >= 2) || (p2 >= 10 && p2 - p1 >= 2)) {
+                        setValid = true;
+                    }
+                }
+                
+                if (!setValid) {
+                    isValid = false;
+                    validationMessage = `Marcador inválido en Set ${i+1}: ${p1}-${p2}. Debe ser 6-0/1/2/3/4, 7-5 o 7-6`;
+                    break;
+                }
+                
+                setScores.push({ pair1: p1, pair2: p2 });
+            }
+            
+            // Validar tiebreak si es necesario
+            const pair1Tiebreak = parseInt(document.getElementById('pair1Tiebreak').value);
+            const pair2Tiebreak = parseInt(document.getElementById('pair2Tiebreak').value);
+            
+            if (tournamentData.gamesPerMatch === '3-tiebreak') {
+                // Si hay tiebreak, validar
+                if (pair1Tiebreak > 0 || pair2Tiebreak > 0) {
+                    if (pair1Tiebreak < 0 || pair2Tiebreak < 0 || pair1Tiebreak > 20 || pair2Tiebreak > 20) {
+                        isValid = false;
+                        validationMessage = 'Tiebreak debe estar entre 0 y 20';
+                    } else if (pair1Tiebreak === pair2Tiebreak) {
+                        isValid = false;
+                        validationMessage = 'El tiebreak no puede ser empate';
+                    } else if ((pair1Tiebreak >= 10 && pair1Tiebreak - pair2Tiebreak >= 2) || 
+                               (pair2Tiebreak >= 10 && pair2Tiebreak - pair1Tiebreak >= 2)) {
+                        // Tiebreak válido
+                    } else {
+                        isValid = false;
+                        validationMessage = 'Tiebreak inválido: debe ganar por al menos 2 puntos a partir de 10';
+                    }
+                }
+            }
+            
+            // Mostrar error si hay
+            if (!isValid) {
+                document.getElementById('scoreValidation').style.display = 'block';
+                document.getElementById('scoreValidation').innerHTML = `
+                    <i class="bi bi-exclamation-triangle"></i> ${validationMessage}
+                `;
+                return;
+            }
+            
+            // Determinar ganador contando sets ganados
+            let pair1Sets = 0;
+            let pair2Sets = 0;
+            
+            setScores.forEach(score => {
+                if (score.pair1 > score.pair2) {
+                    pair1Sets++;
+                } else {
+                    pair2Sets++;
+                }
+            });
+            
+            // Si hay tiebreak, contar como set
+            if (pair1Tiebreak > pair2Tiebreak) {
+                pair1Sets++;
+            } else if (pair2Tiebreak > pair1Tiebreak) {
+                pair2Sets++;
+            }
+            
+            // Validar que haya un ganador
+            if (pair1Sets === pair2Sets) {
+                document.getElementById('scoreValidation').style.display = 'block';
+                document.getElementById('scoreValidation').innerHTML = `
+                    <i class="bi bi-exclamation-triangle"></i> El partido no puede terminar en empate
+                `;
+                return;
+            }
+            
+            // Determinar ganador
+            let winner, loser;
+            if (pair1Sets > pair2Sets) {
+                winner = match.pair1;
+                loser = match.pair2;
+            } else {
+                winner = match.pair2;
+                loser = match.pair1;
+            }
+            
+            // Actualizar partido
+            match.status = 'completed';
+            match.completed = true;
+            match.winner = winner;
+            match.loser = loser;
+            match.setScores = setScores;
+            match.pair1Sets = pair1Sets;
+            match.pair2Sets = pair2Sets;
+            match.pair1Tiebreak = pair1Tiebreak;
+            match.pair2Tiebreak = pair2Tiebreak;
+            
+            // Actualizar estadísticas de las parejas
+            if (match.phase === 'group') {
+                // En fase de grupos, actualizar estadísticas del grupo
+                updateGroupStatisticsReal(match, setScores);
+            } else {
+                // En eliminatorias, actualizar placeholders
+                updateKnockoutPlaceholders();
+                
+                // Actualizar siguiente ronda si es necesario
+                updateNextKnockoutMatch(match);
+            }
+            
+            // Cerrar modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editResultModal'));
+            modal.hide();
+            
+            // Actualizar todas las vistas
+            updateAllViews();
+            
+            // Mostrar mensaje de éxito
+            const scoreDisplay = setScores.map(set => `${set.pair1}-${set.pair2}`).join(', ');
+            alert(`Resultado guardado: ${winner.name} gana ${scoreDisplay}${pair1Tiebreak > 0 ? ` (${pair1Tiebreak}-${pair2Tiebreak})` : ''}`);
+        }
+        
+        function updateGroupStatisticsReal(match, setScores) {
+            // Buscar el grupo
+            const group = tournamentData.groups.find(g => g.id === match.groupId);
+            if (!group) return;
+            
+            // Actualizar estadísticas de las parejas en el grupo
+            const pair1InGroup = group.pairs.find(p => p.id === match.pair1.id);
+            const pair2InGroup = group.pairs.find(p => p.id === match.pair2.id);
+            
+            if (pair1InGroup && pair2InGroup) {
+                // Victoria para pair1
+                if (match.winner.id === pair1InGroup.id) {
+                    pair1InGroup.groupWins++;
+                    pair1InGroup.groupPoints += tournamentData.pointsPerWin;
+                    pair2InGroup.groupLosses++;
+                } 
+                // Victoria para pair2
+                else {
+                    pair2InGroup.groupWins++;
+                    pair2InGroup.groupPoints += tournamentData.pointsPerWin;
+                    pair1InGroup.groupLosses++;
+                }
+                
+                // Actualizar sets
+                pair1InGroup.groupSetsWon += match.pair1Sets;
+                pair1InGroup.groupSetsLost += match.pair2Sets;
+                pair2InGroup.groupSetsWon += match.pair2Sets;
+                pair2InGroup.groupSetsLost += match.pair1Sets;
+                
+                // Actualizar juegos
+                setScores.forEach(score => {
+                    pair1InGroup.groupGamesWon += score.pair1;
+                    pair1InGroup.groupGamesLost += score.pair2;
+                    pair2InGroup.groupGamesWon += score.pair2;
+                    pair2InGroup.groupGamesLost += score.pair1;
+                });
+                
+                // Si hay tiebreak, sumar esos puntos también
+                if (match.pair1Tiebreak > 0 || match.pair2Tiebreak > 0) {
+                    pair1InGroup.groupGamesWon += match.pair1Tiebreak;
+                    pair1InGroup.groupGamesLost += match.pair2Tiebreak;
+                    pair2InGroup.groupGamesWon += match.pair2Tiebreak;
+                    pair2InGroup.groupGamesLost += match.pair1Tiebreak;
+                }
+            }
+        }
+        
+        function updateNextKnockoutMatch(completedMatch) {
+            if (!tournamentData.knockoutRounds) return;
+            
+            // Buscar en qué ronda está este partido
+            let roundIndex = -1;
+            let matchIndex = -1;
+            
+            tournamentData.knockoutRounds.forEach((round, rIdx) => {
+                round.matches.forEach((match, mIdx) => {
+                    if (match.id === completedMatch.id) {
+                        roundIndex = rIdx;
+                        matchIndex = mIdx;
+                    }
+                });
+            });
+            
+            // Si no es la última ronda, actualizar el partido correspondiente en la siguiente ronda
+            if (roundIndex < tournamentData.knockoutRounds.length - 1) {
+                const nextRound = tournamentData.knockoutRounds[roundIndex + 1];
+                const nextMatchIndex = Math.floor(matchIndex / 2);
+                
+                if (nextMatchIndex < nextRound.matches.length) {
+                    const nextMatch = nextRound.matches[nextMatchIndex];
+                    
+                    // Determinar si es el primer o segundo partido del emparejamiento
+                    if (matchIndex % 2 === 0) {
+                        nextMatch.pair1 = completedMatch.winner;
+                    } else {
+                        nextMatch.pair2 = completedMatch.winner;
+                    }
+                    
+                    // Si ambos están listos, activar el partido
+                    if (nextMatch.pair1.id > 0 && nextMatch.pair2.id > 0) {
+                        nextMatch.status = 'scheduled';
+                    }
+                }
+            }
+        }
+        
+        function resetMatch(matchId) {
+            if (confirm('¿Estás seguro de que quieres reiniciar este partido?')) {
+                const match = findMatchById(matchId);
+                if (match) {
+                    match.status = 'scheduled';
+                    match.completed = false;
+                    match.winner = null;
+                    match.loser = null;
+                    match.score = null;
+                    match.setScores = [];
+                    match.pair1Sets = 0;
+                    match.pair2Sets = 0;
+                    match.pair1Tiebreak = 0;
+                    match.pair2Tiebreak = 0;
+                    
+                    // Si es partido de grupo, revertir estadísticas
+                    if (match.phase === 'group') {
+                        revertGroupStatistics(match);
+                    }
+                    
+                    updateAllViews();
+                    alert('Partido reiniciado');
+                }
+            }
+        }
+        
+        function revertGroupStatistics(match) {
+            const group = tournamentData.groups.find(g => g.id === match.groupId);
+            if (!group) return;
+            
+            const pair1InGroup = group.pairs.find(p => p.id === match.pair1.id);
+            const pair2InGroup = group.pairs.find(p => p.id === match.pair2.id);
+            
+            if (pair1InGroup && pair2InGroup && match.winner) {
+                // Revertir victoria
+                if (match.winner.id === pair1InGroup.id) {
+                    pair1InGroup.groupWins--;
+                    pair1InGroup.groupPoints -= tournamentData.pointsPerWin;
+                    pair2InGroup.groupLosses--;
+                } else {
+                    pair2InGroup.groupWins--;
+                    pair2InGroup.groupPoints -= tournamentData.pointsPerWin;
+                    pair1InGroup.groupLosses--;
+                }
+                
+                // Revertir sets
+                pair1InGroup.groupSetsWon -= match.pair1Sets;
+                pair1InGroup.groupSetsLost -= match.pair2Sets;
+                pair2InGroup.groupSetsWon -= match.pair2Sets;
+                pair2InGroup.groupSetsLost -= match.pair1Sets;
+                
+                // Revertir juegos
+                if (match.setScores) {
+                    match.setScores.forEach(score => {
+                        pair1InGroup.groupGamesWon -= score.pair1;
+                        pair1InGroup.groupGamesLost -= score.pair2;
+                        pair2InGroup.groupGamesWon -= score.pair2;
+                        pair2InGroup.groupGamesLost -= score.pair1;
+                    });
+                }
+                
+                // Revertir tiebreak
+                pair1InGroup.groupGamesWon -= match.pair1Tiebreak;
+                pair1InGroup.groupGamesLost -= match.pair2Tiebreak;
+                pair2InGroup.groupGamesWon -= match.pair2Tiebreak;
+                pair2InGroup.groupGamesLost -= match.pair1Tiebreak;
+            }
+        }
+        
+        // Funciones auxiliares
+        function findMatchById(matchId) {
+            return tournamentData.allMatches.find(m => m.id === matchId);
+        }
+        
+        function updateAllViews() {
+            updateDashboard();
+            
+            // Actualizar la vista actual
+            const activeTab = document.querySelector('.nav-tabs .active').id;
+            switch(activeTab) {
+                case 'dashboard-tab':
+                    updateDashboard();
+                    break;
+                case 'groups-tab':
+                    showGroupsPhase();
+                    break;
+                case 'knockout-tab':
+                    showKnockoutPhase();
+                    break;
+                case 'calendar-tab':
+                    updateCalendarDay();
+                    break;
+            }
+        }
+        
+        // Funciones de control masivo
+        function startAllMatches() {
+            if (confirm('¿Iniciar todos los partidos programados?')) {
+                tournamentData.allMatches.forEach(match => {
+                    if (match.status === 'scheduled') {
+                        match.status = 'in-progress';
+                    }
+                });
+                updateAllViews();
+                alert('Todos los partidos han sido iniciados');
+            }
+        }
+        
+        function completeAllMatches() {
+            if (confirm('¿Marcar todos los partidos en juego como completados (con victorias aleatorias)?')) {
+                tournamentData.allMatches.forEach(match => {
+                    if (match.status === 'in-progress') {
+                        match.status = 'completed';
+                        match.completed = true;
+                        // Asignar ganador aleatorio
+                        match.winner = Math.random() > 0.5 ? match.pair1 : match.pair2;
+                        match.loser = match.winner === match.pair1 ? match.pair2 : match.pair1;
+                        
+                        // Generar marcador realista aleatorio
+                        const numSets = tournamentData.gamesPerMatch === '1' ? 1 : 3;
+                        match.setScores = [];
+                        match.pair1Sets = 0;
+                        match.pair2Sets = 0;
+                        
+                        for (let i = 0; i < numSets; i++) {
+                            // Generar score aleatorio válido
+                            let p1, p2;
+                            const rand = Math.random();
+                            
+                            if (rand < 0.6) {
+                                // 6-0, 6-1, 6-2, 6-3, 6-4
+                                p2 = Math.floor(Math.random() * 5); // 0-4
+                                p1 = 6;
+                            } else if (rand < 0.85) {
+                                // 7-5
+                                p1 = 7;
+                                p2 = 5;
+                            } else {
+                                // 7-6
+                                p1 = 7;
+                                p2 = 6;
+                            }
+                            
+                            // Invertir si el ganador es pair2
+                            if (match.winner === match.pair2) {
+                                [p1, p2] = [p2, p1];
+                            }
+                            
+                            match.setScores.push({ pair1: p1, pair2: p2 });
+                            
+                            if (p1 > p2) {
+                                match.pair1Sets++;
+                            } else {
+                                match.pair2Sets++;
+                            }
+                        }
+                        
+                        match.score = `${match.pair1Sets}-${match.pair2Sets}`;
+                        
+                        // Actualizar estadísticas si es fase de grupos
+                        if (match.phase === 'group') {
+                            updateGroupStatisticsReal(match, match.setScores);
+                        }
+                    }
+                });
+                
+                // Si todos los partidos de grupos están completados, generar eliminatorias
+                if (tournamentData.hasGroupStage && 
+                    tournamentData.groupMatches.every(m => m.status === 'completed') &&
+                    tournamentData.knockoutMatches.length === 0) {
+                    generateKnockoutStage();
+                }
+                
+                updateAllViews();
+                alert('Todos los partidos han sido completados');
+            }
+        }
+        
+        function generateKnockoutFromDashboard() {
+            if (tournamentData && tournamentData.hasGroupStage) {
+                if (tournamentData.groupMatches.every(m => m.status === 'completed')) {
+                    generateKnockoutStage();
+                } else {
+                    alert('Primero debes completar todos los partidos de la fase de grupos');
+                }
+            }
+        }
+        
+        function resetTournament() {
+            if (confirm('¿Estás seguro de que quieres reiniciar todo el torneo? Se perderán todos los resultados.')) {
+                tournamentData = null;
+                showTab('config');
+                alert('Torneo reiniciado');
+            }
+        }
+    </script>
+</body>
+</html>
